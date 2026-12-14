@@ -6,7 +6,8 @@ import shlex
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from contextlib import asynccontextmanager
+from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Tuple
 
 import uvicorn
 from e2b import Sandbox
@@ -31,7 +32,6 @@ COMMAND_TIMEOUT_SECONDS = 600.0
 PTY_TIMEOUT_SECONDS = 0.0
 SNAPSHOT_LIFECYCLE: Dict[str, Any] = {"on_timeout": "pause", "auto_resume": True}
 PACKAGE_INSTALL_TIMEOUT_SECONDS = 1800.0
-TOOL_REPAIRABLE_STATUSES = {"ready", "paused", "running"}
 WEB_ROOT = os.path.dirname(os.path.abspath(__file__))
 INDEX_FILE_NAME = "index.html"
 FUTHARK_BACKENDS = {"c", "multicore"}
@@ -378,10 +378,6 @@ def resume_if_needed(session: WorkspaceSession) -> str:
     return session.status
 
 
-def await_session(session: WorkspaceSession, action: Callable[[], Any]) -> Any:
-    return action()
-
-
 async def run_in_sandbox(session: WorkspaceSession, action: Callable[[Any], Any]) -> Any:
     def execute() -> Any:
         resume_if_needed(session)
@@ -466,14 +462,6 @@ async def attach_workspace(
     )
 
 
-async def ensure_session(workspace_id: str) -> WorkspaceSession:
-    session = registry.get(workspace_id)
-    if session.status == "terminated":
-        raise WorkspaceGoneError("The workspace has been terminated.")
-    await asyncio.to_thread(resume_if_needed, session)
-    return session
-
-
 async def websocket_send(websocket: WebSocket, payload: Dict[str, Any]) -> None:
     if websocket.application_state != WebSocketState.CONNECTED:
         return
@@ -526,7 +514,13 @@ async def workspace_exception_handler(request: Any, error: WorkspaceRequestError
     return JSONResponse(status_code=status_code, content={"detail": str(error)})
 
 
-app = FastAPI(title="Workspace Execution Server")
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    yield
+    await close_registry()
+
+
+app = FastAPI(title="Workspace Execution Server", lifespan=lifespan)
 app.add_exception_handler(WorkspaceRequestError, workspace_exception_handler)
 app.add_middleware(
     CORSMiddleware,
@@ -1018,27 +1012,19 @@ async def ensure_workspace_tools(workspace_id: str) -> Dict[str, Any]:
         return ensure_toolchain(sandbox)
 
     missing = await run_in_sandbox(session, repair)
-    session.status = "ready" if session.status not in TOOL_REPAIRABLE_STATUSES else session.status
+    session.status = "ready"
     return {"missing": missing, "status": session.status}
 
 
-@app.get("/")
+@app.get("/", response_class=FileResponse)
 async def serve_index() -> Any:
     index_path = os.path.join(WEB_ROOT, INDEX_FILE_NAME)
-    if os.path.isfile(index_path):
-        return FileResponse(index_path)
-    return JSONResponse(
-        {
-            "service": "workspace-execution-server",
-            "frontend": "not found",
-            "root_path": WORKSPACE_ROOT,
-        }
-    )
-
-
-@app.on_event("shutdown")
-async def shutdown_event() -> None:
-    await close_registry()
+    if not os.path.isfile(index_path):
+        raise HTTPException(
+            status_code=404,
+            detail="index.html was not found next to main.py.",
+        )
+    return FileResponse(index_path, media_type="text/html")
 
 
 if __name__ == "__main__":

@@ -1,73 +1,39 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
-
 # Workspace IDE
 
-A responsive developer workspace IDE in the browser: an AI coding agent, multi-file
-code editor, interactive shell, live web preview, secrets manager, and publishing
-controls — all in one app.
+Two files, no build step, no third-party frontend dependencies.
 
-Originally scaffolded with [AI Studio](https://ai.studio/apps/c9125d50-7cae-474d-ad9f-4528db90c010).
+- `main.py` — the execution server: sandbox lifecycle, filesystem API, Zig and
+  Futhark compile pipelines, preview URL resolution, and the terminal/run
+  WebSockets. It also serves `index.html` at `/`.
+- `index.html` — the whole frontend: markup, styles and script in one file. It
+  talks to the API above, so every file, command and build happens inside the
+  sandbox.
 
-## Run Locally
+## Run
 
-**Prerequisites:** Node.js 20+
+```bash
+pip install fastapi uvicorn e2b websockets starlette
+export E2B_API_KEY=...          # required to create sandboxes
+export WORKSPACE_TEMPLATE=e2bdev/nixos
+python main.py                  # http://localhost:8000
+```
 
-1. Install dependencies:
+Open <http://localhost:8000> and press **Start sandbox**.
 
-   ```bash
-   npm install
-   ```
+## API
 
-2. Set `GEMINI_API_KEY` in `.env.local` to enable the AI agent:
-
-   ```bash
-   echo "GEMINI_API_KEY=your-key" > .env.local
-   ```
-
-   The rest of the IDE (editor, shell, preview, secrets, publishing) works
-   without a key; only the Agent pane needs one.
-
-3. Run the app:
-
-   ```bash
-   npm run dev
-   ```
-
-   This starts Express in development mode with Vite middleware on
-   <http://localhost:3000>. `GET /api/health` reports whether the frontend and
-   the Gemini agent are ready.
-
-## Scripts
-
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Dev server with Vite middleware (dev mode, HMR) |
-| `npm run build` | Production frontend build into `dist/` |
-| `npm start` | Serve the built `dist/` + API in production mode |
-| `npm test` | Unit tests for workspace logic |
-| `npm run test:render` | Headless smoke test that mounts the app and fails on console errors |
-| `npm run lint` | TypeScript type check |
-
-## Configuration
-
-| Variable | Default | Purpose |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | — | Enables the AI agent |
-| `PORT` | `3000` | Listen port |
-| `HOST` / `WORKSPACE_HOST` | all interfaces | Bind address |
-| `WORKSPACE_DIST_DIR` | `dist` | Static build location |
-| `DISABLE_HMR` | — | Set `true` to disable file watching |
-
-## Project Layout
-
-```
-server.ts                     Express server: static/dev serving + /api/agent/chat
-src/App.tsx                   App shell, state, persistence, layout
-src/components/FileTree.tsx   Workspace file explorer
-src/components/Overlays.tsx   Command palette, tab switcher, chat drawer
-src/components/panes/         Agent, code editor, preview, shell, secrets, publishing
-src/lib/workspaceLogic.ts     Pure workspace logic (parsing, shell, bundling, validation)
-scripts/smoke-render.tsx      Headless render smoke test
-```
+| POST | `/api/workspaces` | Create a sandbox, or attach to an existing id |
+| GET | `/api/workspaces/{id}` | Current status |
+| POST | `/api/workspaces/{id}/pause` | Pause and snapshot |
+| DELETE | `/api/workspaces/{id}` | Kill and forget |
+| GET/POST/DELETE | `/api/workspaces/{id}/file` | Read, write, remove a file |
+| GET | `/api/workspaces/{id}/files` | List a directory |
+| POST | `/api/workspaces/{id}/directory` | Create a directory |
+| POST | `/api/workspaces/{id}/move` | Move or rename |
+| GET | `/api/workspaces/{id}/preview` | Public HTTPS URL for a port |
+| POST | `/api/workspaces/{id}/compile` | Build and run Zig or Futhark |
+| POST | `/api/workspaces/{id}/tools` | Re-check the toolchain |
+| WS | `/ws/workspaces/{id}/terminal` | Interactive PTY |
+| WS | `/ws/workspaces/{id}/run` | Stream a command's output |
