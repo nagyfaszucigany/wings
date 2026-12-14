@@ -342,10 +342,28 @@ function playNotificationChime() {
   }
 }
 
+let chatIdSequence = 0;
+
+function createChatId(): string {
+  const ts = Date.now();
+
+  // Date.now() alone collides when two chats are created within the same
+  // millisecond (e.g. StrictMode double-invocation or rapid clicks on
+  // "New chat"), which produces duplicate React keys and lost sessions.
+  chatIdSequence = (chatIdSequence + 1) % 100000;
+
+  const random =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Math.random().toString(36).slice(2, 10);
+
+  return `chat-${ts}-${chatIdSequence}-${random}`;
+}
+
 function createInitialChat(): ChatSession {
   const ts = Date.now();
   return {
-    id: `chat-${ts}`,
+    id: createChatId(),
     title: 'New Agent session',
     messages: [],
     createdAt: ts,
@@ -401,7 +419,21 @@ export default function App() {
   );
   const [chats, setChats] = useState<ChatSession[]>(() => {
     const stored = readArrayStorage(STORAGE_KEYS.chats, [], isChatSession);
-    return stored.length > 0 ? stored : [createInitialChat()];
+
+    // Repair duplicate ids persisted by older builds so React keys stay unique.
+    const seen = new Set<string>();
+    const deduped = stored.map((chat) => {
+      if (!seen.has(chat.id)) {
+        seen.add(chat.id);
+        return chat;
+      }
+
+      const repaired = { ...chat, id: createChatId() };
+      seen.add(repaired.id);
+      return repaired;
+    });
+
+    return deduped.length > 0 ? deduped : [createInitialChat()];
   });
   const [deployments, setDeployments] = useState<DeploymentRecord[]>(() =>
     readArrayStorage(STORAGE_KEYS.deployments, [], isDeploymentRecord),

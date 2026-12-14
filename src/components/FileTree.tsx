@@ -277,12 +277,18 @@ export function FileTree({
     let outsideFilter = false;
 
     for (let index = 0; index < allFiles.length; index += 1) {
-      const { file, normalizedName } = allFiles[index];
+      const indexedFile = allFiles[index];
+
+      if (!indexedFile) {
+        continue;
+      }
+
+      const { file, normalizedName } = indexedFile;
 
       const matches =
         !hasQuery ||
         normalizedName.includes(normalizedQuery) ||
-        normalizedContents[index].includes(normalizedQuery);
+        (normalizedContents[index] ?? '').includes(normalizedQuery);
 
       const isRevealed =
         activeRevealFileName !== null &&

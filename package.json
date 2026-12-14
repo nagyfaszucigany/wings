@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
     "test": "tsx --test src/lib/workspaceLogic.test.ts",
+    "test:render": "tsx scripts/smoke-render.tsx",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -26,9 +27,11 @@
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

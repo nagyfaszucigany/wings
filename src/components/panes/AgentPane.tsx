@@ -1712,7 +1712,7 @@ export function AgentPane({
       />
 
       <MessageHistory
-        key={chatId}
+        key={`history-${chatId}`}
         messages={activeChat.messages}
         files={files}
         busy={busy}
@@ -1726,7 +1726,7 @@ export function AgentPane({
       />
 
       <Composer
-        key={chatId}
+        key={`composer-${chatId}`}
         draft={activeDraft.text}
         busy={busy}
         mode={mode}
