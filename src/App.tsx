@@ -83,14 +83,7 @@ const DEFAULT_SETTINGS: UserSettingsState = {
 
 const DEFAULT_TABS: OpenTab[] = [
   { id: 'tab-agent', pane: 'agent', title: 'Agent', timestamp: 1 },
-  {
-    id: 'tab-file-index.html',
-    pane: 'codeEditor',
-    title: 'index.html',
-    fileName: 'index.html',
-    timestamp: 2,
-  },
-  { id: 'tab-preview', pane: 'preview', title: 'Preview', timestamp: 3 },
+  { id: 'tab-preview', pane: 'preview', title: 'Preview', timestamp: 2 },
 ];
 
 const VALID_PANES = new Set<PaneType>([
@@ -1238,8 +1231,13 @@ export default function App() {
           Object.values(files)[0];
         if (!targetFile) {
           return (
-            <div className="flex h-full items-center justify-center p-6 text-xs text-[var(--ide-text-muted)]">
-              No file selected. Choose or create a file in Files.
+            <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+              <p className="text-xs font-medium text-[var(--ide-text-secondary)]">
+                This workspace is empty
+              </p>
+              <p className="text-xs text-[var(--ide-text-muted)]">
+                Pick a file in the Files panel, or create one to start editing.
+              </p>
             </div>
           );
         }
@@ -1897,11 +1895,11 @@ export default function App() {
         action={quickActionDrawer}
         onClose={() => setQuickActionDrawer(null)}
         onConfigureDatabase={() => {
-          handleSaveSecret('DATABASE_URL', 'postgresql://localhost:5432/workspace', true);
-          openFile('main.sql');
+          handleSaveSecret('DATABASE_URL', '', true);
+          openPane('secrets');
         }}
         onConfigureAuth={() => {
-          handleSaveSecret('AUTH_CALLBACK_URL', 'http://localhost:3000/auth/callback', true);
+          handleSaveSecret('AUTH_CALLBACK_URL', '', true);
           openPane('secrets');
         }}
         onOpenPane={(pane) => openPane(pane)}

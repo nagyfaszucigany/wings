@@ -22,3 +22,8 @@ npm-debug.log*
 # Test & tool caches
 coverage/
 .nyc_output/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
