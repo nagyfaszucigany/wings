@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "NODE_ENV=production node server.ts",
-    "build": "vite build",
+    "build": "vite build && node scripts/emit-single-file.mjs",
     "preview": "vite preview",
-    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
+    "clean": "node -e \"import('node:fs').then(fs => { fs.rmSync('dist', { recursive: true, force: true }); fs.rmSync('workspace.html', { force: true }); })\"",
     "test": "tsx --test src/lib/workspaceLogic.test.ts",
     "test:render": "tsx scripts/smoke-render.tsx",
     "lint": "tsc --noEmit"

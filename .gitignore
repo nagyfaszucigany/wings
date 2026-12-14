@@ -5,6 +5,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# The single-file frontend bundle is a build artifact:
+# npm run build generates it from src/ via the singleFileBundle() Vite plugin.
+workspace.html
+
 # Environment / secrets
 .env
 .env.local
