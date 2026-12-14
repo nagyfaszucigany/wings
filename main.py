@@ -33,7 +33,7 @@ PTY_TIMEOUT_SECONDS = 0.0
 SNAPSHOT_LIFECYCLE: Dict[str, Any] = {"on_timeout": "pause", "auto_resume": True}
 PACKAGE_INSTALL_TIMEOUT_SECONDS = 1800.0
 WEB_ROOT = os.path.dirname(os.path.abspath(__file__))
-INDEX_FILE_NAME = "index.html"
+INDEX_FILE_NAMES = ("index.html", "workspace.html")
 FUTHARK_BACKENDS = {"c", "multicore"}
 ZIG_SOURCE_SUFFIXES = (".zig",)
 FUTHARK_SOURCE_SUFFIXES = (".fut",)
@@ -1016,15 +1016,20 @@ async def ensure_workspace_tools(workspace_id: str) -> Dict[str, Any]:
     return {"missing": missing, "status": session.status}
 
 
+def resolve_frontend_file() -> str:
+    for candidate in INDEX_FILE_NAMES:
+        index_path = os.path.join(WEB_ROOT, candidate)
+        if os.path.isfile(index_path):
+            return index_path
+    raise HTTPException(
+        status_code=404,
+        detail="No frontend file was found next to main.py.",
+    )
+
+
 @app.get("/", response_class=FileResponse)
 async def serve_index() -> Any:
-    index_path = os.path.join(WEB_ROOT, INDEX_FILE_NAME)
-    if not os.path.isfile(index_path):
-        raise HTTPException(
-            status_code=404,
-            detail="index.html was not found next to main.py.",
-        )
-    return FileResponse(index_path, media_type="text/html")
+    return FileResponse(resolve_frontend_file(), media_type="text/html")
 
 
 if __name__ == "__main__":
